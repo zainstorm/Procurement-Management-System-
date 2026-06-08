@@ -1,0 +1,390 @@
+# Procurement System - Database Tables Design
+# Using Spatie Laravel Permission Package
+
+## Total Tables: 11
+
+### Core Application Tables:
+1) users
+2) departments
+3) procurement_requests
+4) vendors
+5) inventory_items
+6) notifications
+
+### Spatie Permission Tables:
+7) roles
+8) permissions
+9) model_has_roles
+10) model_has_permissions
+11) role_has_permissions
+
+========================================
+1) users table (Laravel default + extra fields)
+========================================
+
+Purpose: Store system users (employees + admins).
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required)
+- email (string, unique, required)
+- email_verified_at (timestamp, nullable)
+- password (string, required, hashed)
+- remember_token (string, nullable)
+- employee_no (string, nullable) → Employee number / code
+- department_id (bigint, nullable, FK → departments.id)
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Relationships:
+- belongsTo: Department (department_id)
+- hasMany: ProcurementRequests (user_id)
+- hasMany: Notifications (user_id)
+- belongsToMany: Roles (via model_has_roles table - Spatie)
+- belongsToMany: Permissions (via model_has_permissions table - Spatie)
+
+Note: Role management through Spatie Laravel Permission (not simple role column)
+
+========================================
+2) departments table
+========================================
+
+Purpose: Store list of departments for dropdowns and relations.
+
+Example data (6 fixed departments):
+1. Operations / Fleet Management (code: OPS)
+2. Sales & Customer Support (code: SALES)
+3. Accounts & Finance (code: FIN)
+4. Drivers Management (code: DRV)
+5. Maintenance (code: MNT)
+6. HR (code: HR)
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required) → e.g. 'Operations / Fleet Management'
+- code (string, nullable, unique) → e.g. 'OPS', 'SALES', 'FIN', 'DRV', 'MNT', 'HR'
+- description (text, nullable)
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Relationships:
+- hasMany: Users (department_id)
+- hasMany: ProcurementRequests (department_id)
+- hasMany: InventoryItems (department_id)
+
+========================================
+3) procurement_requests table
+========================================
+
+Purpose: Store all Procurement Requests (PRs) created by users.
+
+Columns:
+- id (bigint, PK, auto increment) → Procurement ID
+- user_id (bigint, FK → users.id, required) → kis user ne PR banaya
+- procurement_type (string, required) → e.g. 'stationery', 'car_expense', 'driver_expense', 'operational_expense'
+- department_id (bigint, FK → departments.id, nullable) → concern department for this PR
+- description (text, required) → procurement description
+- status (string, default: 'ongoing') → e.g. 'ongoing', 'completed', 'cancelled'
+- is_completed (boolean, default: false)
+- completed_at (timestamp, nullable) → admin ne kab complete mark kiya
+- received_at (timestamp, nullable) → user ne kab "Received" press kiya
+- created_at (timestamp) → PR creation time (tumhara Time stamp)
+- updated_at (timestamp)
+
+Procurement Types (enum/validation):
+- stationery
+- car_expense
+- driver_expense
+- operational_expense
+
+Status Values (enum/validation):
+- ongoing (default)
+- completed
+- cancelled
+
+Relationships:
+- belongsTo: User (user_id)
+- belongsTo: Department (department_id)
+
+========================================
+4) vendors table
+========================================
+
+Purpose: Store vendor / supplier information.
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required)
+- type (string, required) → link with procurement types (stationery, car_expense, driver_expense, operational_expense)
+- address (text, nullable)
+- phone (string, nullable)
+- email (string, nullable, unique if provided)
+- notes (text, nullable)
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Vendor Type Values (must match procurement types):
+- stationery
+- car_expense
+- driver_expense
+- operational_expense
+
+Relationships:
+- No direct foreign key relationships (standalone table)
+
+========================================
+5) inventory_items table
+========================================
+
+Purpose: Store inventory items that can be suggested against PRs.
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required) → item name (e.g. 'Printer Paper A4')
+- procurement_type (string, required) → same as PR type (stationery, car_expense, etc.)
+- department_id (bigint, nullable, FK → departments.id) → optional: which department usually uses this item
+- quantity (integer, required, default: 0) → current stock
+- unit (string, nullable) → e.g. 'pcs', 'packs', 'liters'
+- min_quantity (integer, nullable) → for low stock alerts (future)
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Procurement Type Values (must match PR types):
+- stationery
+- car_expense
+- driver_expense
+- operational_expense
+
+Relationships:
+- belongsTo: Department (department_id)
+
+Note: Inventory suggestions are shown to admin based on PR type matching
+
+========================================
+6) notifications table (simple custom table)
+========================================
+
+Purpose: Store simple in-app notifications (e.g. PR completed, item received).
+
+Columns:
+- id (bigint, PK, auto increment)
+- user_id (bigint, FK → users.id, required) → jisko notification milni hai
+- title (string, required) → short message title
+- message (text, required) → detail message
+- is_read (boolean, default: false)
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Examples:
+- Title: "PR Completed", Message: "Your PR #001 has been completed."
+- Title: "Item Received", Message: "User John Doe has marked PR #001 as received."
+
+Relationships:
+- belongsTo: User (user_id)
+
+========================================
+7) roles table (Spatie Laravel Permission)
+========================================
+
+Purpose: Store system roles (user, admin).
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required, unique) → e.g. 'user', 'admin'
+- guard_name (string, default: 'web')
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Default Roles:
+- user (regular employee)
+- admin (procurement manager)
+
+Relationships:
+- belongsToMany: Users (via model_has_roles)
+- belongsToMany: Permissions (via role_has_permissions)
+
+========================================
+8) permissions table (Spatie Laravel Permission)
+========================================
+
+Purpose: Store system permissions.
+
+Columns:
+- id (bigint, PK, auto increment)
+- name (string, required, unique) → e.g. 'create pr', 'view all prs', 'manage vendors'
+- guard_name (string, default: 'web')
+- created_at (timestamp)
+- updated_at (timestamp)
+
+Example Permissions:
+- create-pr
+- view-own-prs
+- view-all-prs
+- manage-vendors
+- manage-inventory
+- manage-users
+
+Relationships:
+- belongsToMany: Roles (via role_has_permissions)
+- belongsToMany: Users (via model_has_permissions)
+
+========================================
+9) model_has_roles table (Spatie Laravel Permission)
+========================================
+
+Purpose: Pivot table linking users to roles.
+
+Columns:
+- role_id (bigint, FK → roles.id, PK)
+- model_type (string, default: 'App\Models\User', PK)
+- model_id (bigint, PK) → user id
+
+Relationships:
+- belongsTo: Role (role_id)
+- belongsTo: User (model_id where model_type = 'App\Models\User')
+
+Note: This is Spatie's polymorphic relationship table
+
+========================================
+10) model_has_permissions table (Spatie Laravel Permission)
+========================================
+
+Purpose: Pivot table linking users directly to permissions (bypassing roles).
+
+Columns:
+- permission_id (bigint, FK → permissions.id, PK)
+- model_type (string, default: 'App\Models\User', PK)
+- model_id (bigint, PK) → user id
+
+Relationships:
+- belongsTo: Permission (permission_id)
+- belongsTo: User (model_id where model_type = 'App\Models\User')
+
+Note: Direct user permissions (optional, usually use roles)
+
+========================================
+11) role_has_permissions table (Spatie Laravel Permission)
+========================================
+
+Purpose: Pivot table linking roles to permissions.
+
+Columns:
+- permission_id (bigint, FK → permissions.id, PK)
+- role_id (bigint, FK → roles.id, PK)
+
+Relationships:
+- belongsTo: Permission (permission_id)
+- belongsTo: Role (role_id)
+
+Note: Defines which permissions each role has
+
+========================================
+COMPLETE RELATIONAL SCHEMA
+========================================
+
+## Entity Relationship Diagram (ERD)
+
+```
+users (1) ──→ (M) procurement_requests
+  │
+  │ (M)
+  ↓
+departments (1) ──→ (M) procurement_requests
+  │
+  │ (M)
+  ↓
+departments (1) ──→ (M) inventory_items
+
+users (1) ──→ (M) notifications
+
+users (M) ──→ (M) roles (via model_has_roles)
+roles (M) ──→ (M) permissions (via role_has_permissions)
+users (M) ──→ (M) permissions (via model_has_permissions) [optional]
+
+vendors (standalone)
+```
+
+## Complete Relationships Summary
+
+### users table:
+- belongsTo: Department (department_id)
+- hasMany: ProcurementRequests (user_id)
+- hasMany: Notifications (user_id)
+- belongsToMany: Roles (via model_has_roles)
+- belongsToMany: Permissions (via model_has_permissions)
+
+### departments table:
+- hasMany: Users (department_id)
+- hasMany: ProcurementRequests (department_id)
+- hasMany: InventoryItems (department_id)
+
+### procurement_requests table:
+- belongsTo: User (user_id)
+- belongsTo: Department (department_id)
+
+### inventory_items table:
+- belongsTo: Department (department_id)
+
+### notifications table:
+- belongsTo: User (user_id)
+
+### roles table (Spatie):
+- belongsToMany: Users (via model_has_roles)
+- belongsToMany: Permissions (via role_has_permissions)
+
+### permissions table (Spatie):
+- belongsToMany: Roles (via role_has_permissions)
+- belongsToMany: Users (via model_has_permissions)
+
+### model_has_roles table (Spatie):
+- belongsTo: Role (role_id)
+- belongsTo: User (model_id)
+
+### model_has_permissions table (Spatie):
+- belongsTo: Permission (permission_id)
+- belongsTo: User (model_id)
+
+### role_has_permissions table (Spatie):
+- belongsTo: Permission (permission_id)
+- belongsTo: Role (role_id)
+
+========================================
+Summary
+========================================
+
+Total Tables: 11
+
+Core Application Tables (6):
+- users
+- departments
+- procurement_requests
+- vendors
+- inventory_items
+- notifications
+
+Spatie Permission Tables (5):
+- roles
+- permissions
+- model_has_roles
+- model_has_permissions
+- role_has_permissions
+
+Key Features:
+- Complete role-based access control via Spatie
+- User → Department → PR relationships
+- Inventory suggestions based on PR type
+- Notification system for PR status updates
+- Vendor management independent of PRs
+- All foreign keys properly defined
+- Polymorphic relationships for Spatie permissions
+
+Migration Order:
+1. departments (must be first - FK dependency)
+2. users (depends on departments)
+3. roles, permissions, model_has_roles, model_has_permissions, role_has_permissions (Spatie)
+4. procurement_requests (depends on users, departments)
+5. vendors (independent)
+6. inventory_items (depends on departments)
+7. notifications (depends on users)
+
+Is file ko sirf planning ke liye use karo. Actual Laravel migrations baad me likhenge.

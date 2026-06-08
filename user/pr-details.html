@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PR Details - Procurement System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>Procurement System</h1>
+                <div class="user-info">
+                    <span>John Doe</span>
+                    <button class="btn-logout">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <button class="btn-back" onclick="window.location.href='index.html'">
+                    ← Back to Dashboard
+                </button>
+                <h2>Procurement Request #001</h2>
+            </div>
+
+            <!-- Status Card -->
+            <div class="status-card">
+                <div class="status-item">
+                    <span class="status-label">Status:</span>
+                    <span class="status-badge status-ongoing">Ongoing</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Created:</span>
+                    <span class="status-value">January 15, 2024</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Last Updated:</span>
+                    <span class="status-value">January 16, 2024</span>
+                </div>
+            </div>
+
+            <!-- Details Card -->
+            <div class="details-card">
+                <h3>Details</h3>
+                <div class="detail-row">
+                    <span class="detail-label">Type:</span>
+                    <span class="detail-value">Stationery</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Department:</span>
+                    <span class="detail-value">IT Department</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Description:</span>
+                    <p class="detail-value detail-description">
+                        Office supplies needed for Q1 including printer paper (A4 size), 
+                        blue and black pens, notebooks, staplers, and file folders. 
+                        These items are required for the IT department's daily operations 
+                        and project documentation.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Progress Timeline -->
+            <div class="timeline-card">
+                <h3>Progress Timeline</h3>
+                <div class="timeline">
+                    <div class="timeline-item completed">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <span class="timeline-title">PR Created</span>
+                            <span class="timeline-date">January 15, 2024</span>
+                        </div>
+                    </div>
+                    <div class="timeline-item completed">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <span class="timeline-title">Under Review</span>
+                            <span class="timeline-date">January 16, 2024</span>
+                        </div>
+                    </div>
+                    <div class="timeline-item active">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <span class="timeline-title">Processing</span>
+                            <span class="timeline-date">In Progress...</span>
+                        </div>
+                    </div>
+                    <div class="timeline-item pending">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <span class="timeline-title">Pending</span>
+                            <span class="timeline-date">Waiting...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button (if completed) -->
+            <div class="action-section" id="actionSection" style="display: none;">
+                <button class="btn-success btn-received-full" onclick="markAsReceived(1)">
+                    Mark as Received
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Check if PR is completed and show received button
+        // This would come from backend in real app
+        const urlParams = new URLSearchParams(window.location.search);
+        const prId = urlParams.get('id');
+        
+        // Simulate: if PR #002, show received button
+        if (prId === '2') {
+            document.getElementById('actionSection').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+
